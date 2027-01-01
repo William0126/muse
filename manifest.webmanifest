@@ -1,0 +1,21 @@
+{
+  "name": "Niseko雪道GPS地圖",
+  "short_name": "Niseko地圖",
+  "description": "Niseko・富良野・琵琶湖雪道 GPS 地圖：雪道、纜車、gate 與離線向量圖，沒訊號也能看位置。",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
