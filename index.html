@@ -97,7 +97,14 @@
   .olabel.town{font-size:14px;color:#37474f}
   .olabel.peak{font-size:12.5px;color:#5d4037}
   .olabel.piste{font-size:12px;color:#1b3a24}
-  .olabel.lift{font-size:11.5px;color:#333;font-weight:600}
+  .olabel.lift{display:flex;align-items:center;gap:5px;max-width:52vw;
+    background:rgba(255,255,255,.96);color:#111;border:2px solid #b71c1c;
+    border-radius:999px;padding:2px 9px 2px 3px;font-size:12.5px;font-weight:800;
+    letter-spacing:.1px;text-shadow:none;box-shadow:0 2px 7px rgba(0,0,0,.35);z-index:2}
+  .olabel.lift .liftIcon{width:20px;height:20px;border-radius:5px;background:#174a7c;
+    display:grid;place-items:center;flex:none}
+  .olabel.lift .liftIcon svg{width:16px;height:16px;display:block}
+  .olabel.lift .liftName{overflow:hidden;text-overflow:ellipsis}
   .olabel.contour{font-size:10.5px;color:#8a5a33;font-weight:600;font-variant-numeric:tabular-nums}
 
   /* right glove controls */
@@ -190,7 +197,7 @@
   input[type=range]{width:100%;height:44px;accent-color:#2196f3}
   .legend div{display:flex;align-items:center;gap:12px;min-height:40px;font-size:15.5px}
   .sw{width:44px;height:8px;border-radius:4px;flex:none}
-  .sw.lift{height:0;border-top:3px dashed #333;background:#fff;outline:1px solid #999}
+  .sw.lift{height:6px;border-top:2.5px solid #b71c1c;border-bottom:2.5px solid #b71c1c;background:transparent}
   .note{font-size:13.5px;line-height:1.65;color:#d5e3f2;margin:12px 0 2px}
   .note b{color:#ffd54f}
   .hidden{display:none!important}
@@ -326,8 +333,9 @@
   <label class="opt"><input type="radio" name="mapmode" value="online"><span>只用線上<small>國土地理院等高線底圖＋向量雪道／纜車（與離線同樣明顯，OpenSnowMap 輔助）</small></span></label>
   <label class="opt"><input type="radio" name="mapmode" value="offline"><span>只用離線向量<small>內嵌雪道／纜車／道路／20m・100m 等高線，不需網路（Niseko・富良野・琵琶湖三雪場）</small></span></label>
   <p class="note" id="modeStatus">目前：線上地圖</p>
-  <h2 style="margin-top:16px">底圖（等高線，線上模式）</h2>
+  <h2 style="margin-top:16px">底圖</h2>
   <label class="opt"><input type="radio" name="base" value="std" checked><span>國土地理院・標準地圖<small>等高線＋地名道路，預設</small></span></label>
+  <label class="opt"><input type="radio" name="base" value="clean"><span>乾淨雪面（試作）<small>白雪底＋淡地形陰影，只留雪道、纜車與 gate；配 3D 最像雪場圖，離線也能用</small></span></label>
   <label class="opt"><input type="radio" name="base" value="pale"><span>國土地理院・淡色地圖<small>顏色淡，雪道線更突出</small></span></label>
   <label class="opt"><input type="radio" name="base" value="topo"><span>OpenTopoMap<small>等高線＋地形陰影</small></span></label>
   <label class="opt"><input type="radio" name="base" value="relief"><span>國土地理院・色別標高圖<small>依海拔著色，看坡面走向</small></span></label>
@@ -344,7 +352,7 @@
     <div><span class="sw" style="background:#2e9e4f"></span>綠線 — 初級</div>
     <div><span class="sw" style="background:#d32f2f"></span>紅線 — 中級</div>
     <div><span class="sw" style="background:#222"></span>黑線 — 高級</div>
-    <div><span class="sw lift"></span>虛線 — 纜車／吊椅</div>
+    <div><span class="sw lift"></span>紅色雙軌＋塔柱 — 纜車／吊椅；白色膠囊為纜車名稱</div>
     <div><span class="sw" style="background:#ffd54f;height:14px;width:14px;border-radius:4px;margin:0 15px"></span>點纜車線／雪道 — 顯示日英名稱、長度、人數／斜度等詳細資訊（線上／離線皆可點）</div>
     <div><span class="sw" style="background:#1a73e8;height:14px;width:14px;border-radius:50%;margin:0 15px"></span>藍點 — 你的 GPS 位置（箭頭為移動方向）</div>
     <div><span class="sw" style="background:#111;border:2px solid #ffd54f;height:16px"></span>◆ G1–G11 — Niseko Gate 門點（線上／離線都顯示，點開看去向說明；G10 紅色✕全季關閉、G11 橘色⚠受控開放）</div>
@@ -486,6 +494,7 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
   try{var mp=localStorage.getItem(MODE_KEY);if(mp==='online'||mp==='offline'||mp==='auto')modePref=mp;}catch(e){}
   var offlineNow=(modePref==='offline')||(modePref==='auto'&&!navigator.onLine);
   var pisteOn=true,baseSel='std';
+  try{var bs=localStorage.getItem('niseko-base');if(['std','clean','pale','topo','relief'].indexOf(bs)>=0)baseSel=bs;}catch(e){}
   var terrain3d=false,terrainActive=false,targetPitch=0;
 
   var map;
@@ -514,6 +523,8 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
           'off-roads':{type:'geojson',data:EMPTY},
           'off-pistes':{type:'geojson',data:EMPTY},
           'off-lifts':{type:'geojson',data:EMPTY},
+          'off-lift-towers':{type:'geojson',data:EMPTY},
+          'off-lift-stations':{type:'geojson',data:EMPTY},
           'hit-pistes':{type:'geojson',data:EMPTY},
           'hit-lifts':{type:'geojson',data:EMPTY},
           'osm-traces':{type:'geojson',data:EMPTY},
@@ -562,10 +573,30 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
            paint:{'line-color':['match',['get','diff'],0,'#2e9e4f',1,'#d32f2f',3,'#7b1fa2','#222222'],
                   'line-opacity':0.9,
                   'line-width':['interpolate',['linear'],['zoom'],10,2,13,4,16,7]}},
-          {id:'off-lifts-casing',type:'line',source:'off-lifts',layout:{'line-cap':'round'},
-           paint:{'line-color':'#ffffff','line-opacity':0.8,'line-width':3.4}},
-          {id:'off-lifts',type:'line',source:'off-lifts',layout:{'line-cap':'round'},
-           paint:{'line-color':'#333333','line-width':1.8,'line-dasharray':[3,2]}},
+          /* lifts in the resort-map style: deep-red twin rails with
+             tower crossbars and station dots, readable over snow,
+             contours and the online basemap in both modes */
+          {id:'off-lifts-casing',type:'line',source:'off-lifts',layout:{'line-cap':'round','line-join':'round'},
+           paint:{'line-color':'#ffffff','line-opacity':0.85,
+                  'line-width':['interpolate',['linear'],['zoom'],10,4.5,13,8,16,11]}},
+          {id:'off-lifts-rail-left',type:'line',source:'off-lifts',layout:{'line-cap':'round','line-join':'round'},
+           paint:{'line-color':'#b71c1c',
+                  'line-width':['interpolate',['linear'],['zoom'],10,1.2,13,2,16,2.8],
+                  'line-offset':['interpolate',['linear'],['zoom'],10,-1.2,13,-2.6,16,-4]}},
+          {id:'off-lifts-rail-right',type:'line',source:'off-lifts',layout:{'line-cap':'round','line-join':'round'},
+           paint:{'line-color':'#b71c1c',
+                  'line-width':['interpolate',['linear'],['zoom'],10,1.2,13,2,16,2.8],
+                  'line-offset':['interpolate',['linear'],['zoom'],10,1.2,13,2.6,16,4]}},
+          {id:'off-lift-towers',type:'line',source:'off-lift-towers',minzoom:11.5,
+           layout:{'line-cap':'round'},
+           paint:{'line-color':'#b71c1c',
+                  'line-width':['interpolate',['linear'],['zoom'],11.5,1.5,16,2.6]}},
+          {id:'off-lifts',type:'line',source:'off-lifts',layout:{'line-cap':'round','line-join':'round'},
+           paint:{'line-color':'#d32f2f',
+                  'line-width':['interpolate',['linear'],['zoom'],10,0.8,13,1.1,16,1.5]}},
+          {id:'off-lift-stations',type:'circle',source:'off-lift-stations',minzoom:11,
+           paint:{'circle-color':'#b71c1c','circle-stroke-color':'#ffffff','circle-stroke-width':2,
+                  'circle-radius':['interpolate',['linear'],['zoom'],11,3,16,5.5]}},
           /* invisible wide hit lines so lifts/pistes are tappable in both
              online (raster) and offline (vector) modes; geometry from the
              embedded offline data, details from LIFT_META / PISTE_META */
@@ -791,13 +822,48 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
         if(p[1]&&c.length>1){var m=midPoint(c);pisteLabels.push({lng:m[0],lat:m[1],text:p[1],cls:'piste',minZ:13.2});}
         return lineFeature(c,{diff:p[0]});
       })});
-    var liftLabels=[];
+    var liftLabels=[],liftTowerFeats=[],liftStationFeats=[];
     map.getSource('off-lifts').setData({type:'FeatureCollection',
-      features:D.lifts.map(function(l){
+      features:D.lifts.map(function(l,idx){
         var c=decodeLine(l[1]);
-        if(l[0]&&c.length>1){var m=midPoint(c);liftLabels.push({lng:m[0],lat:m[1],text:l[0],cls:'lift',minZ:13});}
+        if(c.length>1){
+          liftStationFeats.push({type:'Feature',properties:{},
+            geometry:{type:'Point',coordinates:c[0]}});
+          liftStationFeats.push({type:'Feature',properties:{},
+            geometry:{type:'Point',coordinates:c[c.length-1]}});
+          /* tower crossbars roughly every 170 m, kept clear of stations */
+          var nextTower=120,acc=0;
+          for(var i=1;i<c.length;i++){
+            var latRad=c[i][1]*Math.PI/180;
+            var dx=(c[i][0]-c[i-1][0])*111320*Math.cos(latRad);
+            var dy=(c[i][1]-c[i-1][1])*110540;
+            var segLen=Math.hypot(dx,dy);
+            if(segLen>0){
+              while(nextTower<acc+segLen){
+                var t=(nextTower-acc)/segLen;
+                var px=c[i-1][0]+(c[i][0]-c[i-1][0])*t;
+                var py=c[i-1][1]+(c[i][1]-c[i-1][1])*t;
+                var ux=dx/segLen,uy=dy/segLen,half=13;
+                var ox=(-uy*half)/(111320*Math.cos(py*Math.PI/180));
+                var oy=(ux*half)/110540;
+                liftTowerFeats.push(lineFeature([[px-ox,py-oy],[px+ox,py+oy]]));
+                nextTower+=170;
+              }
+            }
+            acc+=segLen;
+          }
+          var meta=(typeof LIFT_META!=='undefined')?LIFT_META[idx]:null;
+          var liftName=(meta&&meta[1])||l[0];
+          if(liftName){
+            var m=midPoint(c);
+            liftLabels.push({lng:m[0],lat:m[1],text:liftName,cls:'lift',minZ:11.8,
+              a:pointAtFraction(c,0.4),b:pointAtFraction(c,0.6)});
+          }
+        }
         return lineFeature(c);
       })});
+    map.getSource('off-lift-towers').setData({type:'FeatureCollection',features:liftTowerFeats});
+    map.getSource('off-lift-stations').setData({type:'FeatureCollection',features:liftStationFeats});
     labelItems=[];
     (D.labels||[]).forEach(function(l){
       labelItems.push({lng:l[0],lat:l[1],text:l[2],cls:l[3]===0?'resort':'town',minZ:l[3]===0?10.5:11});
@@ -808,12 +874,39 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
     labelItems=labelItems.concat(pisteLabels,liftLabels,contourLabels);
     labelItems.forEach(function(it){
       var el=document.createElement('div');
-      el.className='olabel '+it.cls;el.textContent=it.text;el.style.display='none';
+      el.className='olabel '+it.cls;el.style.display='none';
+      if(it.cls==='lift'){
+        el.innerHTML='<span class="liftIcon"><svg viewBox="0 0 24 24" aria-hidden="true">'+
+          '<path d="M2 5.5 22 3.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'+
+          '<path d="M12 4.5v3.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'+
+          '<rect x="6.5" y="8" width="11" height="9.5" rx="2" fill="#fff"/>'+
+          '<path d="M8.5 10.5h7M12 10.5v4.5" stroke="#174a7c" stroke-width="1.6"/></svg></span>'+
+          '<span class="liftName">'+escHtml(it.text)+'</span>';
+      }else{
+        el.textContent=it.text;
+      }
       it.el=el;
-      it.marker=new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([it.lng,it.lat]).addTo(map);
+      it.marker=new maplibregl.Marker({element:el,anchor:'center',
+        rotationAlignment:it.cls==='lift'?'viewport':'auto',
+        pitchAlignment:it.cls==='lift'?'viewport':'auto'})
+        .setLngLat([it.lng,it.lat]).addTo(map);
     });
   }
-  var LABEL_CAPS={resort:20,town:20,peak:20,piste:36,lift:24,contour:36};
+  var LABEL_CAPS={resort:20,town:20,peak:20,piste:36,lift:20,contour:36};
+  function updateLiftLabelAngles(){
+    if(!offlineBuilt)return;
+    var z=map.getZoom();
+    var fontSize=Math.max(11,Math.min(15,11+(z-11.8)*0.95));
+    labelItems.forEach(function(it){
+      if(it.cls!=='lift'||!it.a||!it.b||it.el.style.display==='none')return;
+      var pa=map.project(it.a),pb=map.project(it.b);
+      var angle=Math.atan2(pb.y-pa.y,pb.x-pa.x)*180/Math.PI;
+      if(angle>90)angle-=180;
+      if(angle<-90)angle+=180;
+      it.marker.setRotation(angle);
+      it.el.style.fontSize=fontSize.toFixed(1)+'px';
+    });
+  }
   function updateLabels(){
     if(!offlineBuilt)return;
     var z=map.getZoom(),b=map.getBounds(),c=map.getCenter(),counts={};
@@ -824,17 +917,28 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
       /* piste/lift name labels show online too (same zoom thresholds as
          offline, tied to the piste layer toggle); resort/town/peak/contour
          labels stay offline-only so they don't duplicate the base map */
-      var modeOk=(it.cls==='piste')?pisteOn:
-                 (it.cls==='lift')?pisteOn:offlineNow;
+      var cleanBase=(baseSel==='clean');
+      var modeOk=cleanBase?
+                   ((it.cls==='piste'||it.cls==='lift')?pisteOn:
+                    (it.cls==='resort'||it.cls==='peak')):
+                   ((it.cls==='piste')?pisteOn:
+                    (it.cls==='lift')?pisteOn:offlineNow);
       var show=modeOk&&z>=it.minZ&&
         it.lng>=b.getWest()&&it.lng<=b.getEast()&&it.lat>=b.getSouth()&&it.lat<=b.getNorth();
       if(show){
         counts[it.cls]=(counts[it.cls]||0)+1;
         if(counts[it.cls]>LABEL_CAPS[it.cls])show=false;
       }
-      it.el.style.display=show?'block':'none';
+      it.el.style.display=show?(it.cls==='lift'?'flex':'block'):'none';
     });
+    updateLiftLabelAngles();
   }
+  var liftAngleQueued=false;
+  map.on('move',function(){
+    if(liftAngleQueued)return;
+    liftAngleQueued=true;
+    requestAnimationFrame(function(){liftAngleQueued=false;updateLiftLabelAngles();});
+  });
   map.on('moveend',updateLabels);
   map.on('zoomend',updateLabels);
 
@@ -1322,8 +1426,12 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
       if(notify&&terrain3d&&offlineNow)
         showTerrainToast('離線中：3D 只傾斜、無地形起伏，連網後自動恢復地形');
     }
-    if(mapReady&&map.getLayer('dem-hillshade'))
-      map.setLayoutProperty('dem-hillshade','visibility',terrainActive?'visible':'none');
+    if(mapReady&&baseSel==='clean'&&!offlineNow)ensureDemSource();
+    if(mapReady&&map.getLayer('dem-hillshade')){
+      map.setPaintProperty('dem-hillshade','hillshade-exaggeration',baseSel==='clean'?0.42:0.28);
+      map.setLayoutProperty('dem-hillshade','visibility',
+        (terrainActive||(baseSel==='clean'&&!offlineNow))?'visible':'none');
+    }
     /* sky/fog only while tilted, so the flat map is untouched */
     if(mapReady&&skyOn!==terrain3d){
       skyOn=terrain3d;
@@ -1393,9 +1501,9 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
      OpenSnowMap raster 0.4 as a supplement, OSM traces 0.55 in the style */
   function applyPisteOpacity(){
     if(!map.getLayer('pistes'))return;
-    map.setPaintProperty('pistes','raster-opacity',0.4);
-    map.setPaintProperty('off-pistes','line-opacity',0.9);
-    map.setPaintProperty('off-pistes-casing','line-opacity',0.77);
+    map.setPaintProperty('pistes','raster-opacity',baseSel==='clean'?0:0.4);
+    map.setPaintProperty('off-pistes','line-opacity',0.95);
+    map.setPaintProperty('off-pistes-casing','line-opacity',baseSel==='clean'?0.35:0.77);
   }
   function applyMode(){
     /* build the embedded vector data in both modes: online needs the
@@ -1404,27 +1512,33 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
     BASES.forEach(function(b){
       map.setLayoutProperty('base-'+b,'visibility',(!offlineNow&&b===baseSel)?'visible':'none');
     });
-    map.setLayoutProperty('pistes','visibility',(!offlineNow&&pisteOn)?'visible':'none');
+    var cleanBase=(baseSel==='clean');
+    map.setLayoutProperty('pistes','visibility',(!offlineNow&&!cleanBase&&pisteOn)?'visible':'none');
+    if(map.getLayer('off-bg'))
+      map.setPaintProperty('off-bg','background-color',cleanBase?'#f7fafc':'#eef2e9');
     OFF_LAYERS.forEach(function(id){
-      if(map.getLayer(id))map.setLayoutProperty(id,'visibility',offlineNow?'visible':'none');
+      if(map.getLayer(id))map.setLayoutProperty(id,'visibility',
+        (!cleanBase&&offlineNow)?'visible':'none');
     });
     /* one switch controls vector pistes + lifts (+ observatory marker)
        in both online and offline modes */
     ['off-pistes-casing','off-pistes'].forEach(function(id){
       map.setLayoutProperty(id,'visibility',pisteOn?'visible':'none');
     });
-    ['off-lifts-casing','off-lifts'].forEach(function(id){
+    ['off-lifts-casing','off-lifts-rail-left','off-lifts-rail-right','off-lift-towers','off-lifts','off-lift-stations'].forEach(function(id){
       map.setLayoutProperty(id,'visibility',pisteOn?'visible':'none');
     });
     applyPisteOpacity();
     if(OFFLINE_DATA)(OFFLINE_DATA.hillshades||[]).forEach(function(h,i){
       if(map.getLayer('off-hill'+i))
+        map.setPaintProperty('off-hill'+i,'raster-opacity',baseSel==='clean'?0.34:0.5);
         map.setLayoutProperty('off-hill'+i,'visibility',offlineNow?'visible':'none');
     });
     modePill.classList.toggle('offline',offlineNow);
     modeTxt.textContent=offlineNow?'離線向量':'線上地圖';
     var prefTxt=modePref==='auto'?'自動':(modePref==='online'?'只用線上':'只用離線');
-    modeStatus.textContent='目前：'+(offlineNow?'離線向量地圖（內嵌資料，不需網路）':'線上地圖（底圖圖磚＋向量雪道）')+
+    modeStatus.textContent='目前：'+(baseSel==='clean'?'乾淨雪面（白雪底＋淡地形陰影）':
+      (offlineNow?'離線向量地圖（內嵌資料，不需網路）':'線上地圖（底圖圖磚＋向量雪道）'))+
       ' · 設定：'+prefTxt+
       (terrain3d?(offlineNow?' · 3D傾斜（離線無地形，連網自動恢復）':' · 3D地形開'):'');
     /* gates / corridors / forbidden zones / observatory are mode-independent:
@@ -1493,9 +1607,12 @@ var PISTE_META=[["","",0,0,"intermediate","downhill",3,0,68,969,963,5.8,10,4.4],
     });
   });
   document.querySelectorAll('input[name=base]').forEach(function(r){
+    r.checked=(r.value===baseSel);
     r.addEventListener('change',function(){
       if(!r.checked)return;
-      baseSel=r.value;applyMode();
+      baseSel=r.value;
+      try{localStorage.setItem('niseko-base',baseSel);}catch(e){}
+      applyMode();
     });
   });
   document.getElementById('pisteToggle').addEventListener('change',function(e){
