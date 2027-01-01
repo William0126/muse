@@ -97,14 +97,16 @@
   .olabel.town{font-size:calc(14px*var(--tag-scale,1));color:#37474f}
   .olabel.peak{font-size:calc(12.5px*var(--tag-scale,1));color:#5d4037}
   .olabel.piste{font-size:calc(12px*var(--tag-scale,1));color:#1b3a24}
-  .olabel.lift{display:flex;align-items:center;gap:calc(5px*var(--tag-scale,1));max-width:52vw;
-    background:rgba(255,255,255,.96);color:#111;border:max(1px,calc(2px*var(--tag-scale,1))) solid #b71c1c;
-    border-radius:999px;padding:calc(2px*var(--tag-scale,1)) calc(9px*var(--tag-scale,1)) calc(2px*var(--tag-scale,1)) calc(3px*var(--tag-scale,1));
-    font-size:calc(12.5px*var(--tag-scale,1));font-weight:800;
-    letter-spacing:.1px;text-shadow:none;box-shadow:0 2px 7px rgba(0,0,0,.35);z-index:2}
-  .olabel.lift .liftIcon{width:calc(20px*var(--tag-scale,1));height:calc(20px*var(--tag-scale,1));border-radius:calc(5px*var(--tag-scale,1));background:#174a7c;
+  /* lift name bar: slim pill, scales with zoom via --lift-scale
+     (stronger range than other tags so it thins out when zoomed out) */
+  .olabel.lift{display:flex;align-items:center;gap:calc(4px*var(--lift-scale,1));max-width:52vw;
+    background:rgba(255,255,255,.96);color:#111;border:max(1px,calc(1.5px*var(--lift-scale,1))) solid #b71c1c;
+    border-radius:999px;padding:calc(1px*var(--lift-scale,1)) calc(7px*var(--lift-scale,1)) calc(1px*var(--lift-scale,1)) calc(2px*var(--lift-scale,1));
+    font-size:calc(11.5px*var(--lift-scale,1));font-weight:800;line-height:1.15;
+    letter-spacing:.1px;text-shadow:none;box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:2}
+  .olabel.lift .liftIcon{width:calc(15px*var(--lift-scale,1));height:calc(15px*var(--lift-scale,1));border-radius:calc(4px*var(--lift-scale,1));background:#174a7c;
     display:grid;place-items:center;flex:none}
-  .olabel.lift .liftIcon svg{width:calc(16px*var(--tag-scale,1));height:calc(16px*var(--tag-scale,1));display:block}
+  .olabel.lift .liftIcon svg{width:calc(12px*var(--lift-scale,1));height:calc(12px*var(--lift-scale,1));display:block}
   .olabel.lift .liftName{overflow:hidden;text-overflow:ellipsis}
   .olabel.contour{font-size:calc(10.5px*var(--tag-scale,1));color:#8a5a33;font-weight:600;font-variant-numeric:tabular-nums}
   /* facility icons (clean snow base): blue pictogram, name tag at high zoom;
@@ -506,6 +508,8 @@ var CLEAN_DATA={"facilities":[[140.7881,42.83755,"info","5"],[140.78327,42.83968
     var z=map.getZoom();
     var sc=Math.max(0.42,Math.min(1.35,0.96*Math.pow(2,(z-14)*0.36)));
     document.documentElement.style.setProperty('--tag-scale',sc.toFixed(3));
+    var ls=Math.max(0.34,Math.min(1.5,Math.pow(2,(z-14)*0.5)));
+    document.documentElement.style.setProperty('--lift-scale',ls.toFixed(3));
   }
   var tagScaleQueued=false;
   function ensurePinePattern(){
