@@ -977,6 +977,7 @@ var CLEAN_DATA={"facilities":[[140.7881,42.83755,"info","5"],[140.78327,42.83968
     if(facilitiesBuilt||typeof CLEAN_DATA==='undefined')return;
     facilitiesBuilt=true;
     CLEAN_DATA.facilities.forEach(function(f){
+      if(f[2]==='parking')return; /* parking icons removed at user request */
       var el=document.createElement('div');
       el.className='facMark';el.style.display='none';
       var name=f[3]||FAC_LABELS[f[2]]||'';
