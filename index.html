@@ -508,11 +508,6 @@ var CLEAN_DATA={"facilities":[[140.7881,42.83755,"info","5"],[140.78327,42.83968
     document.documentElement.style.setProperty('--tag-scale',sc.toFixed(3));
   }
   var tagScaleQueued=false;
-  map.on('zoom',function(){
-    if(tagScaleQueued)return;tagScaleQueued=true;
-    requestAnimationFrame(function(){tagScaleQueued=false;updateTagScale();});
-  });
-  updateTagScale();
   function ensurePinePattern(){
     if(map.hasImage&&map.hasImage('pine-pattern'))return;
     var cv=document.createElement('canvas');cv.width=cv.height=44;
@@ -643,16 +638,16 @@ var CLEAN_DATA={"facilities":[[140.7881,42.83755,"info","5"],[140.78327,42.83968
            paint:{'line-color':'#b71c1c',
                   'line-width':['interpolate',['linear'],['zoom'],10,1.2,13,2,16,2.8],
                   'line-offset':['interpolate',['linear'],['zoom'],10,1.2,13,2.6,16,4]}},
-          {id:'off-lift-towers',type:'line',source:'off-lift-towers',minzoom:11.5,
+          {id:'off-lift-towers',type:'line',source:'off-lift-towers',
            layout:{'line-cap':'round'},
            paint:{'line-color':'#b71c1c',
-                  'line-width':['interpolate',['linear'],['zoom'],11.5,1.5,16,2.6]}},
+                  'line-width':['interpolate',['linear'],['zoom'],10,1.1,13,1.8,16,2.6]}},
           {id:'off-lifts',type:'line',source:'off-lifts',layout:{'line-cap':'round','line-join':'round'},
            paint:{'line-color':'#d32f2f',
                   'line-width':['interpolate',['linear'],['zoom'],10,0.8,13,1.1,16,1.5]}},
-          {id:'off-lift-stations',type:'circle',source:'off-lift-stations',minzoom:11,
+          {id:'off-lift-stations',type:'circle',source:'off-lift-stations',
            paint:{'circle-color':'#b71c1c','circle-stroke-color':'#ffffff','circle-stroke-width':2,
-                  'circle-radius':['interpolate',['linear'],['zoom'],11,3,16,5.5]}},
+                  'circle-radius':['interpolate',['linear'],['zoom'],10,2.4,13,4,16,5.5]}},
           /* invisible wide hit lines so lifts/pistes are tappable in both
              online (raster) and offline (vector) modes; geometry from the
              embedded offline data, details from LIFT_META / PISTE_META */
@@ -714,7 +709,12 @@ var CLEAN_DATA={"facilities":[[140.7881,42.83755,"info","5"],[140.78327,42.83968
     detail.textContent='此瀏覽器可能不支援 WebGL，請改用手機瀏覽器開啟。';return;
   }
   map.addControl(new maplibregl.NavigationControl({showCompass:false,showZoom:true}),'top-left');
-  map.touchPitch.disable(); /* flat by default; enabled only in 3D mode (two-finger vertical drag = pitch) */
+  map.touchPitch.disable();
+  map.on('zoom',function(){
+    if(tagScaleQueued)return;tagScaleQueued=true;
+    requestAnimationFrame(function(){tagScaleQueued=false;updateTagScale();});
+  });
+  updateTagScale(); /* flat by default; enabled only in 3D mode (two-finger vertical drag = pitch) */
 
   /* ---- info popups: shared small scrollable window, kept fully on screen ----
      Opening one temporarily collapses the GPS panel (restored on close, not
@@ -875,7 +875,7 @@ var CLEAN_DATA={"facilities":[[140.7881,42.83755,"info","5"],[140.78327,42.83968
     map.getSource('off-pistes').setData({type:'FeatureCollection',
       features:D.pistes.map(function(p){
         var c=decodeLine(p[2]);
-        if(p[1]&&c.length>1){var m=midPoint(c);pisteLabels.push({lng:m[0],lat:m[1],text:p[1],cls:'piste',minZ:13.2});}
+        if(p[1]&&c.length>1){var m=midPoint(c);pisteLabels.push({lng:m[0],lat:m[1],text:p[1],cls:'piste',minZ:0});}
         return lineFeature(c,{diff:p[0]});
       })});
     var liftLabels=[],liftTowerFeats=[],liftStationFeats=[];
@@ -912,7 +912,7 @@ var CLEAN_DATA={"facilities":[[140.7881,42.83755,"info","5"],[140.78327,42.83968
           var liftName=(meta&&meta[1])||l[0];
           if(liftName){
             var m=midPoint(c);
-            liftLabels.push({lng:m[0],lat:m[1],text:liftName,cls:'lift',minZ:12.0,
+            liftLabels.push({lng:m[0],lat:m[1],text:liftName,cls:'lift',minZ:0,
               a:pointAtFraction(c,0.4),b:pointAtFraction(c,0.6)});
           }
         }
@@ -1041,8 +1041,7 @@ var CLEAN_DATA={"facilities":[[140.7881,42.83755,"info","5"],[140.78327,42.83968
       if(show){
         counts[it.cls]=(counts[it.cls]||0)+1;
         var cap=LABEL_CAPS[it.cls];
-        if(it.cls==='lift')cap=(z<12.8?8:(z<13.8?14:20));
-        if(it.cls==='piste')cap=(z<13.8?18:36);
+        if(it.cls==='lift'||it.cls==='piste')cap=Infinity; /* never hide lifts/pistes */
         if(counts[it.cls]>cap)show=false;
       }
       it.el.style.display=show?(it.cls==='lift'?'flex':'block'):'none';
