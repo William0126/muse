@@ -1,7 +1,7 @@
 /* Niseko雪道GPS地圖 service worker for GitHub Pages. Lives at the site root so it can control the page scope and cache the app shell for offline opening. */
 'use strict';
 
-var VERSION = 'niseko-github-pages-v2';
+var VERSION = 'niseko-github-pages-v3';
 var SHELL_CACHE = VERSION + '-shell';
 var TILE_CACHE = VERSION + '-tiles';
 var TILE_MAX_ENTRIES = 500; /* ~a few ski areas of tiles + DEM, bounded */
